@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { LedgerRecord } from '../types';
 import { formatCurrency, isInFiscalYear, formatDateStr } from '../constants';
 import { Home, Printer, BookOpen } from 'lucide-react';
@@ -18,6 +18,18 @@ export const PrintLedgerModal: React.FC<PrintLedgerModalProps> = ({
   records,
   organizationName = '',
 }) => {
+  // Apply JIS B5 @page rule while print ledger modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const styleEl = document.createElement('style');
+    styleEl.setAttribute('data-b5-print', 'ledger');
+    styleEl.textContent = '@page { size: 182mm 257mm; margin: 8mm; }';
+    document.head.appendChild(styleEl);
+    return () => {
+      styleEl.remove();
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   // Filter records in fiscal year, sorted by date
@@ -35,7 +47,6 @@ export const PrintLedgerModal: React.FC<PrintLedgerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 print:static print:inset-auto print:block print:overflow-visible print:p-0 print:bg-white">
-      <style>{`@page { size: 182mm 257mm; margin: 8mm; }`}</style>
       <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 print:w-full print:max-w-none print:overflow-visible print:shadow-none print:border-none print:rounded-none flex flex-col max-h-[92vh] print:max-h-none print:block">
         {/* Top Control Bar */}
         <div className="px-6 py-4 bg-slate-800 text-white flex items-center justify-between shrink-0 print:hidden">
@@ -90,22 +101,25 @@ export const PrintLedgerModal: React.FC<PrintLedgerModalProps> = ({
               <table className="w-full text-xs border-collapse border-2 border-slate-800 print:table-fixed">
                 <thead>
                   <tr className="bg-slate-100 border-b-2 border-slate-800 text-slate-900 font-bold font-sans print:bg-transparent print:text-black">
-                    <th className="border-r border-slate-800 px-3 py-2 print:px-1.5 print:py-1.5 text-center w-24 print:w-[76px]">
+                    <th className="border-r border-slate-800 px-3 py-2 print:px-1 print:py-1.5 text-center w-24 print:w-[74px]">
                       年月日
                     </th>
-                    <th className="border-r border-slate-800 px-3 py-2 print:px-1.5 print:py-1.5 text-left w-36 print:w-[104px]">
+                    <th className="border-r border-slate-800 px-1.5 py-2 print:px-1 print:py-1.5 text-center w-16 print:w-[44px]">
+                      通帳
+                    </th>
+                    <th className="border-r border-slate-800 px-3 py-2 print:px-1.5 print:py-1.5 text-left w-36 print:w-[96px]">
                       科目
                     </th>
                     <th className="border-r border-slate-800 px-3 py-2 print:px-1.5 print:py-1.5 text-left">
                       摘要（備考）
                     </th>
-                    <th className="border-r border-slate-800 px-3 py-2 print:px-1.5 print:py-1.5 text-right w-28 print:w-[84px]">
+                    <th className="border-r border-slate-800 px-3 py-2 print:px-1 print:py-1.5 text-right w-28 print:w-[78px]">
                       収入金額
                     </th>
-                    <th className="border-r border-slate-800 px-3 py-2 print:px-1.5 print:py-1.5 text-right w-28 print:w-[84px]">
+                    <th className="border-r border-slate-800 px-3 py-2 print:px-1 print:py-1.5 text-right w-28 print:w-[78px]">
                       支出金額
                     </th>
-                    <th className="px-3 py-2 print:px-1.5 print:py-1.5 text-right w-32 print:w-[90px]">
+                    <th className="px-3 py-2 print:px-1 print:py-1.5 text-right w-32 print:w-[84px]">
                       差引残高
                     </th>
                   </tr>
@@ -114,7 +128,7 @@ export const PrintLedgerModal: React.FC<PrintLedgerModalProps> = ({
                   {fyRecords.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={7}
                         className="py-12 text-center text-slate-500 font-sans"
                       >
                         対象年度の取引データがありません。
@@ -125,6 +139,9 @@ export const PrintLedgerModal: React.FC<PrintLedgerModalProps> = ({
                       <tr key={r.id} className="hover:bg-slate-50">
                         <td className="border-r border-slate-400 px-3 py-2 print:px-1 print:py-1.5 text-center whitespace-nowrap text-slate-900 print:text-black">
                           {formatDateStr(r.date)}
+                        </td>
+                        <td className="border-r border-slate-400 px-1.5 py-2 print:px-1 print:py-1.5 text-center text-slate-800 print:text-black break-all">
+                          {r.passbookNumber || ''}
                         </td>
                         <td className="border-r border-slate-400 px-3 py-2 print:px-1.5 print:py-1.5 font-sans font-semibold text-slate-950 print:text-black break-words">
                           <div>{r.category}</div>
@@ -153,7 +170,7 @@ export const PrintLedgerModal: React.FC<PrintLedgerModalProps> = ({
                 {/* Total Summary Footer Row */}
                 <tfoot>
                   <tr className="bg-slate-100 border-t-2 border-slate-800 font-sans font-bold text-slate-900 print:bg-transparent print:text-black text-xs">
-                    <td colSpan={3} className="border-r border-slate-800 px-4 py-2.5 print:px-2 print:py-2 text-right">
+                    <td colSpan={4} className="border-r border-slate-800 px-4 py-2.5 print:px-2 print:py-2 text-right">
                       年間計
                     </td>
                     <td className="border-r border-slate-800 px-3 py-2.5 print:px-1 print:py-2 text-right whitespace-nowrap font-mono text-emerald-900 print:text-black">

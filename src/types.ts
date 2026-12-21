@@ -9,6 +9,7 @@ export interface VoucherItem {
 export interface LedgerRecord {
   id: string;
   date: string; // YYYY/MM/DD
+  passbookNumber?: string; // 通帳取扱番号
   category: string;
   subCategory?: string; // 細目
   type: RecordType;

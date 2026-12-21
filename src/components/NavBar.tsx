@@ -130,7 +130,7 @@ export const NavBar: React.FC<NavBarProps> = ({
             type="text"
             value={quickSearchText}
             onChange={(e) => setQuickSearchText(e.target.value)}
-            placeholder="科目または備考で検索..."
+            placeholder="科目・備考・取扱番号で検索..."
             className="w-full pl-8 pr-7 py-1.5 bg-white/80 border border-slate-300/80 rounded-full text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:bg-white transition-all"
           />
           <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-slate-400 pointer-events-none" />

@@ -50,29 +50,35 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
   onUpdateRecord,
   organizationName = '',
 }) => {
-  if (!isOpen || !record) return null;
-
-  const isIncome = isIncomeCategory(record.category);
-
-  // Editable fields on the voucher
-  const [voucherNumber, setVoucherNumber] = useState<string>(
-    `DEN-${record.date.replace(/\//g, '')}-${record.id.slice(-3)}`
+  // Editable fields on the voucher (all hooks must run unconditionally before any early return)
+  const [voucherNumber, setVoucherNumber] = useState<string>(() =>
+    record ? `DEN-${record.date.replace(/\//g, '')}-${record.id.slice(-3)}` : ''
   );
-  const [date, setDate] = useState<string>(formatDateStr(record.date));
-  const [category, setCategory] = useState<string>(record.category);
-  const [recordRemarks, setRecordRemarks] = useState<string>(
-    record.remarks || ''
+  const [date, setDate] = useState<string>(() =>
+    record ? formatDateStr(record.date) : ''
   );
-  const [voucherRemarks, setVoucherRemarks] = useState<string>(
-    record.voucherRemarks || ''
+  const [category, setCategory] = useState<string>(() =>
+    record ? record.category : ''
+  );
+  const [recordRemarks, setRecordRemarks] = useState<string>(() =>
+    record ? record.remarks || '' : ''
+  );
+  const [voucherRemarks, setVoucherRemarks] = useState<string>(() =>
+    record ? record.voucherRemarks || '' : ''
   );
   const [items, setItems] = useState<VoucherItem[]>(() =>
-    createInitialItems(record)
+    record
+      ? createInitialItems(record)
+      : Array.from({ length: MAX_ROWS }, () => ({
+          remarks: '',
+          unitPrice: 0,
+          quantity: 0,
+        }))
   );
 
-  // Keep state synced when record changes
+  // Keep state synced when record or open state changes
   useEffect(() => {
-    if (record) {
+    if (isOpen && record) {
       setDate(formatDateStr(record.date));
       setCategory(record.category);
       setRecordRemarks(record.remarks || '');
@@ -82,7 +88,23 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
       setItems(createInitialItems(record));
       setVoucherRemarks(record.voucherRemarks || '');
     }
-  }, [record]);
+  }, [isOpen, record]);
+
+  // Apply JIS B5 @page rule while voucher modal is open
+  useEffect(() => {
+    if (!isOpen || !record) return;
+    const styleEl = document.createElement('style');
+    styleEl.setAttribute('data-b5-print', 'voucher');
+    styleEl.textContent = '@page { size: 182mm 257mm; margin: 8mm; }';
+    document.head.appendChild(styleEl);
+    return () => {
+      styleEl.remove();
+    };
+  }, [isOpen, record]);
+
+  if (!isOpen || !record) return null;
+
+  const isIncome = isIncomeCategory(record.category);
 
   const handleItemChange = (
     index: number,
@@ -163,7 +185,6 @@ export const VoucherModal: React.FC<VoucherModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 print:static print:inset-auto print:block print:overflow-visible print:p-0 print:bg-white">
-      <style>{`@page { size: 182mm 257mm; margin: 8mm; }`}</style>
       <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-200 print:w-full print:max-w-none print:overflow-visible print:shadow-none print:border-none print:rounded-none flex flex-col max-h-[95vh] print:max-h-none print:block">
         {/* Top Control Bar (Hidden on print) */}
         <div className="px-3 py-3 sm:px-6 sm:py-4 bg-slate-800 text-white flex flex-wrap items-center justify-between gap-2 shrink-0 print:hidden">

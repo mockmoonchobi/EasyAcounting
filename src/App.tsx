@@ -207,26 +207,24 @@ export default function App() {
     return fileName;
   };
 
-  // Excel Import Handler
+  // Excel Import Handler (always clears all existing records before importing)
   const handleApplyExcelImport = (
     result: ExcelImportResult,
     options: {
-      mode: 'replace' | 'append';
       applyCategories: boolean;
       applyOrganizationName: boolean;
     }
   ) => {
-    if (result.records.length > 0 || options.mode === 'replace') {
-      const nextRecords =
-        options.mode === 'append'
-          ? [...records, ...result.records]
-          : result.records;
-      const recalculated = recalculateBalances(nextRecords);
-      setRecords(recalculated);
-      setSelectedRecordId(
-        recalculated.length > 0 ? recalculated[recalculated.length - 1].id : null
-      );
-    }
+    // 1. Delete all existing records first, then load imported records
+    saveLocalRecords([]);
+    const recalculated = recalculateBalances(result.records);
+    setRecords(recalculated);
+    saveLocalRecords(recalculated);
+    setSelectedRecordId(
+      recalculated.length > 0 ? recalculated[recalculated.length - 1].id : null
+    );
+    setActiveCategoryFilter(null);
+    setQuickSearchText('');
 
     if (options.applyCategories && result.categories) {
       setIncomeCategories(result.categories.incomeCategories);
@@ -250,7 +248,7 @@ export default function App() {
     setLastExcelAction(action);
     saveLastExcelAction(action);
     showToast(
-      `「${result.fileName}」から ${result.records.length} 件のデータを取り込みました`
+      `既存の全レコードを削除し、「${result.fileName}」から ${result.records.length} 件を取り込みました`
     );
   };
 
@@ -284,6 +282,7 @@ export default function App() {
         (r) =>
           r.category.toLowerCase().includes(query) ||
           (r.subCategory && r.subCategory.toLowerCase().includes(query)) ||
+          (r.passbookNumber && r.passbookNumber.toLowerCase().includes(query)) ||
           r.remarks.toLowerCase().includes(query)
       );
     }

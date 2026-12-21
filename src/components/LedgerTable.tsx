@@ -74,6 +74,7 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
 
   // New record form state
   const [newDate, setNewDate] = useState(getTodayDateStr());
+  const [newPassbookNumber, setNewPassbookNumber] = useState('');
   const [newCategory, setNewCategory] = useState(allCategories[0] || '');
   const [newSubCategory, setNewSubCategory] = useState('');
   const [newRemarks, setNewRemarks] = useState('');
@@ -87,10 +88,11 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
     const exp = typeof newExpenseAmount === 'number' ? newExpenseAmount : 0;
     const formattedDate = formatDateStr(newDate) || getTodayDateStr();
 
-    if (!newDate || (!inc && !exp && !newRemarks)) return;
+    if (!newDate || (!inc && !exp && !newRemarks && !newPassbookNumber.trim())) return;
 
     onAddRecord({
       date: formattedDate,
+      passbookNumber: newPassbookNumber.trim() || undefined,
       category: newCategory,
       subCategory: newSubCategory || undefined,
       type: isIncomeCategory(newCategory, incomeCategories) ? 'income' : 'expense',
@@ -104,6 +106,7 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
     });
 
     // Reset inputs
+    setNewPassbookNumber('');
     setNewSubCategory('');
     setNewRemarks('');
     setNewIncomeAmount('');
@@ -226,45 +229,56 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
                             />
                           </div>
                           <div>
-                            <label className="text-[10px] font-bold text-slate-500 block mb-0.5">科目</label>
-                            <select
-                              value={rec.category}
-                              onChange={(e) => {
-                                const newCat = e.target.value;
-                                const inc = isIncomeCategory(newCat, incomeCategories)
-                                  ? rec.incomeAmount || rec.expenseAmount
-                                  : 0;
-                                const exp = !isIncomeCategory(newCat, incomeCategories)
-                                  ? rec.expenseAmount || rec.incomeAmount
-                                  : 0;
-                                const availableSubs = subCategories[newCat] || [];
-                                onUpdateRecord({
-                                  ...rec,
-                                  category: newCat,
-                                  subCategory: availableSubs[0] || '',
-                                  type: isIncomeCategory(newCat, incomeCategories) ? 'income' : 'expense',
-                                  incomeAmount: inc,
-                                  expenseAmount: exp,
-                                });
-                              }}
-                              className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs font-bold"
-                            >
-                              <optgroup label="【収入科目】">
-                                {incomeCategories.map((c) => (
-                                  <option key={c} value={c}>
-                                    {c}
-                                  </option>
-                                ))}
-                              </optgroup>
-                              <optgroup label="【支出科目】">
-                                {expenseCategories.map((c) => (
-                                  <option key={c} value={c}>
-                                    {c}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            </select>
+                            <label className="text-[10px] font-bold text-slate-500 block mb-0.5">通帳取扱番号</label>
+                            <input
+                              type="text"
+                              value={rec.passbookNumber || ''}
+                              onChange={(e) => onUpdateRecord({ ...rec, passbookNumber: e.target.value })}
+                              placeholder="例: 001234"
+                              className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs font-mono font-bold"
+                            />
                           </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-0.5">科目</label>
+                          <select
+                            value={rec.category}
+                            onChange={(e) => {
+                              const newCat = e.target.value;
+                              const inc = isIncomeCategory(newCat, incomeCategories)
+                                ? rec.incomeAmount || rec.expenseAmount
+                                : 0;
+                              const exp = !isIncomeCategory(newCat, incomeCategories)
+                                ? rec.expenseAmount || rec.incomeAmount
+                                : 0;
+                              const availableSubs = subCategories[newCat] || [];
+                              onUpdateRecord({
+                                ...rec,
+                                category: newCat,
+                                subCategory: availableSubs[0] || '',
+                                type: isIncomeCategory(newCat, incomeCategories) ? 'income' : 'expense',
+                                incomeAmount: inc,
+                                expenseAmount: exp,
+                              });
+                            }}
+                            className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs font-bold"
+                          >
+                            <optgroup label="【収入科目】">
+                              {incomeCategories.map((c) => (
+                                <option key={c} value={c}>
+                                  {c}
+                                </option>
+                              ))}
+                            </optgroup>
+                            <optgroup label="【支出科目】">
+                              {expenseCategories.map((c) => (
+                                <option key={c} value={c}>
+                                  {c}
+                                </option>
+                              ))}
+                            </optgroup>
+                          </select>
                         </div>
 
                         <div>
@@ -334,6 +348,11 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
                             <span className="text-[11px] font-mono text-slate-500 font-bold bg-slate-100 px-2 py-0.5 rounded">
                               {formatDateStr(rec.date)}
                             </span>
+                            {rec.passbookNumber && (
+                              <span className="text-[11px] font-mono text-indigo-700 font-semibold bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                                取扱No.{rec.passbookNumber}
+                              </span>
+                            )}
                             <span
                               className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
                                 isIncome
@@ -439,28 +458,39 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-600 block mb-0.5">勘定科目</label>
-                  <select
-                    value={newCategory}
-                    onChange={(e) => handleCategoryChangeNewRow(e.target.value)}
-                    className="w-full bg-white border border-indigo-300 rounded px-2 py-1 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/30"
-                  >
-                    <optgroup label="【収入科目】">
-                      {incomeCategories.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="【支出科目】">
-                      {expenseCategories.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
+                  <label className="text-[10px] font-bold text-slate-600 block mb-0.5">通帳取扱番号</label>
+                  <input
+                    type="text"
+                    value={newPassbookNumber}
+                    onChange={(e) => setNewPassbookNumber(e.target.value)}
+                    placeholder="例: 001234"
+                    className="w-full bg-white border border-indigo-300 rounded px-2 py-1 text-xs font-mono font-bold outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  />
                 </div>
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-slate-600 block mb-0.5">勘定科目</label>
+                <select
+                  value={newCategory}
+                  onChange={(e) => handleCategoryChangeNewRow(e.target.value)}
+                  className="w-full bg-white border border-indigo-300 rounded px-2 py-1 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500/30"
+                >
+                  <optgroup label="【収入科目】">
+                    {incomeCategories.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="【支出科目】">
+                    {expenseCategories.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
               </div>
 
               {subCategories[newCategory] && subCategories[newCategory].length > 0 && (
@@ -541,7 +571,7 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
         {/* TABLE VIEW (Horizontal Scroll Wrapper) */}
         {viewMode === 'table' && (
           <div className="overflow-x-auto min-w-full">
-            <div className="min-w-[720px]">
+            <div className="min-w-[780px]">
               {/* Header */}
               <div className="sticky top-0 z-20 flex bg-slate-800 text-white font-medium text-xs shrink-0 select-none border-b border-slate-700 shadow-xs">
                 <button
@@ -553,6 +583,13 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
                     sortOrder === 'asc' ? <ArrowUp className="h-3 w-3 text-indigo-400" /> : <ArrowDown className="h-3 w-3 text-indigo-400" />
                   )}
                 </button>
+
+                <div
+                  title="通帳取扱番号"
+                  className="w-16 px-1.5 py-2.5 flex items-center justify-center border-r border-slate-700 font-bold shrink-0"
+                >
+                  <span>通帳</span>
+                </div>
 
                 <button
                   onClick={() => onToggleSort('category')}
@@ -608,6 +645,18 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
                             onBlur={(e) => onUpdateRecord({ ...rec, date: formatDateStr(e.target.value) })}
                             onFocus={(e) => e.target.select()}
                             className="w-full font-mono text-xs border border-indigo-300 rounded px-1.5 py-1 font-bold outline-none focus:ring-1 focus:ring-indigo-500"
+                          />
+                        </div>
+
+                        {/* Editable Passbook Number */}
+                        <div className="w-16 px-1 py-1.5 border-r border-indigo-200 bg-white flex items-center shrink-0">
+                          <input
+                            type="text"
+                            value={rec.passbookNumber || ''}
+                            onChange={(e) => onUpdateRecord({ ...rec, passbookNumber: e.target.value })}
+                            placeholder="番号"
+                            title="通帳取扱番号"
+                            className="w-full font-mono text-xs text-center border border-indigo-300 rounded px-1 py-1 outline-none focus:ring-1 focus:ring-indigo-500"
                           />
                         </div>
 
@@ -748,6 +797,13 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
                         {formatDateStr(rec.date)}
                       </div>
 
+                      <div
+                        title={rec.passbookNumber ? `通帳取扱番号: ${rec.passbookNumber}` : '通帳取扱番号'}
+                        className="w-16 px-1.5 py-2 border-r border-slate-100 font-mono flex items-center justify-center text-slate-700 truncate shrink-0"
+                      >
+                        {rec.passbookNumber || <span className="text-slate-300">—</span>}
+                      </div>
+
                       <div className="w-40 px-3 py-2 border-r border-slate-100 flex items-center">
                         <div className="truncate">
                           <span className="font-bold text-slate-800">{rec.category}</span>
@@ -805,6 +861,18 @@ export const LedgerTable: React.FC<LedgerTableProps> = ({
                       onFocus={(e) => e.target.select()}
                       placeholder="YYYY/M/D"
                       className="w-full font-mono text-xs outline-none bg-transparent"
+                    />
+                  </div>
+
+                  {/* New Passbook Number */}
+                  <div className="w-16 px-1 py-2 border-r border-indigo-100 bg-white shrink-0">
+                    <input
+                      type="text"
+                      value={newPassbookNumber}
+                      onChange={(e) => setNewPassbookNumber(e.target.value)}
+                      placeholder="番号"
+                      title="通帳取扱番号"
+                      className="w-full font-mono text-xs text-center outline-none bg-transparent"
                     />
                   </div>
 

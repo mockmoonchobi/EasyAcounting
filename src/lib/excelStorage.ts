@@ -146,6 +146,7 @@ export function exportToExcel(payload: ExcelExportPayload): string {
   // --- Sheet 1: 会計帳簿 ---
   const ledgerHeaders: string[] = [
     '年月日',
+    '通帳取扱番号',
     '科目',
     '細目',
     '摘要・備考',
@@ -199,6 +200,7 @@ export function exportToExcel(payload: ExcelExportPayload): string {
 
       return [
         formatDateStr(r.date) || r.date || '',
+        r.passbookNumber || '',
         r.category || '',
         r.subCategory || '',
         r.remarks || '',
@@ -217,6 +219,7 @@ export function exportToExcel(payload: ExcelExportPayload): string {
   const ledgerSheet = XLSX.utils.aoa_to_sheet(ledgerRows);
   const ledgerCols: XLSX.ColInfo[] = [
     { wch: 12 }, // 年月日
+    { wch: 15 }, // 通帳取扱番号
     { wch: 18 }, // 科目
     { wch: 16 }, // 細目
     { wch: 30 }, // 摘要・備考
@@ -379,6 +382,7 @@ export async function parseExcelFile(
   };
 
   const colDate = findCol(['年月日', '日付']);
+  const colPassbookNumber = findCol(['通帳取扱番号', '取扱番号', '通帳番号']);
   const colCategory = findCol(['科目', '勘定科目']);
   const colSubCategory = findCol(['細目']);
   const colRemarks = findCol(['摘要・備考', '備考', '摘要', 'メモ']);
@@ -418,6 +422,8 @@ export async function parseExcelFile(
     };
 
     const date = normalizeExcelDate(getCell(colDate, 0));
+    const passbookNumber =
+      colPassbookNumber !== -1 ? String(row[colPassbookNumber] || '').trim() : '';
     const category = String(getCell(colCategory, 1) || '').trim();
     const subCategory = isLegacy7Col
       ? ''
@@ -510,6 +516,7 @@ export async function parseExcelFile(
     parsedRecords.push({
       id: `xls-${baseTimestamp}-${index + 1}`,
       date,
+      passbookNumber: passbookNumber || undefined,
       category,
       subCategory: subCategory || undefined,
       type: recType,
