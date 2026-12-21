@@ -1,0 +1,6 @@
+{
+  "name": "会計管理",
+  "description": "Excel(.xlsx)インポート・エクスポートおよびB5印刷対応の会計帳簿管理システム",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

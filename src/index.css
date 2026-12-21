@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@media print {
+  html,
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: economy !important;
+    print-color-adjust: economy !important;
+  }
+
+  /* Strip background fills in table headers, cards and banners during print */
+  thead tr,
+  tfoot tr,
+  th,
+  .print\:bg-transparent {
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  /* Repeat table headers on multi-page ledgers, keep grand totals on last page only */
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-row-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Hide placeholders and resize handles on printed vouchers */
+  input::placeholder,
+  textarea::placeholder {
+    color: transparent !important;
+  }
+
+  textarea {
+    resize: none !important;
+  }
+
+  /* Force dark sharp borders and crisp text */
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+}
+
